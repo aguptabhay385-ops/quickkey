@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Owner Dashboard – Quickkey</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="container nav-in">
+    <a href="index.html" class="logo"><span class="logo-mark">🔑</span> Quickkey <span class="muted" style="font-size:.8rem;font-weight:500">Owner</span></a>
+    <nav class="nav-links">
+      <a href="#fleet" class="active">Fleet</a>
+      <a href="#bookings">Requests</a>
+    </nav>
+    <div class="nav-right" id="userPill"></div>
+  </div>
+</header>
+
+<main class="container">
+  <div class="page-head">
+    <div>
+      <p class="muted">Business owner dashboard</p>
+      <h1><span class="grad" id="hello">Owner</span></h1>
+      <p class="sub-note" id="custNote"></p>
+    </div>
+    <button class="btn btn-primary" onclick="openForm()">＋ Add vehicle</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="ico">🚘</div><div><b id="sFleet">0</b><span>My vehicles</span></div></div>
+    <div class="stat"><div class="ico">⏳</div><div><b id="sPend">0</b><span>Pending requests</span></div></div>
+    <div class="stat"><div class="ico">📅</div><div><b id="sActive">0</b><span>Confirmed rentals</span></div></div>
+    <div class="stat"><div class="ico">💰</div><div><b id="sRev">₹0</b><span>Your earnings</span></div></div>
+  </div>
+
+  <section id="fleet" style="padding:0">
+    <div class="panel">
+      <div class="panel-head"><h2>My fleet</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Vehicle</th><th>Type</th><th>City</th><th>Seats</th><th>Rate / day</th><th>Listing</th><th>Actions</th></tr></thead>
+          <tbody id="fleetBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="bookings" style="padding:0 0 60px">
+    <div class="panel">
+      <div class="panel-head"><h2>Booking requests</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Customer</th><th>Vehicle</th><th>Dates</th><th>You earn</th><th>Status</th><th></th></tr></thead>
+          <tbody id="bookBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal"></div>
+
+<script src="app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const user = requireRole('owner');
+  let formPhoto = '', editId = null;
+  const mine = () => QK.get('qk7_veh', []).filter(v => v.ownerId === user.id);
+  const myBookings = () => QK.get('qk7_book', []).filter(b => b.ownerId === user.id);
+  const fieldErr = m => { const e = $('mErr'); if (e) { e.textContent = m; e.classList.add('show'); } };
+
+  function init() {
+    $('hello').textContent = user.business || user.name;
+    renderUserPill('userPill');
+    $('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+    refresh();
+  }
+  function refresh() { renderStats(); renderFleet(); renderBookings(); }
+
+  function renderStats() {
+    const v = mine(), b = myBookings(), live = b.filter(x => x.status === 'Confirmed' || x.status === 'Completed');
+    $('sFleet').textContent = v.length;
+    $('sPend').textContent = b.filter(x => x.status === 'Pending').length;
+    $('sActive').textContent = b.filter(x => x.status === 'Confirmed').length;
+    $('sRev').textContent = money(live.reduce((a, x) => a + x.sub, 0));   // owners keep the full rental price
+    const c = new Set(live.map(x => x.userId)).size;
+    $('custNote').textContent = c + ' customer' + (c === 1 ? '' : 's') + ' served';
+  }
+
+  function renderFleet() {
+    const v = mine();
+    $('fleetBody').innerHTML = v.length ? v.map(x => `
+      <tr>
+        <td><div class="cell-v"><span class="em">${vehPhoto(x)}</span>${esc(x.name)}</div></td>
+        <td>${esc(x.type)}</td><td>${esc(x.city)}</td><td>${esc(x.seats)}</td><td><b>${money(x.rate)}</b></td>
+        <td><span class="status s ${x.active !== false ? 'ok' : 'no'}">${x.active !== false ? 'Listed' : 'Paused'}</span></td>
+        <td><div class="actions">
+          <button class="btn btn-ghost btn-sm" onclick="openForm(${x.id})">✏️ Edit / photo</button>
+          <button class="btn btn-ghost btn-sm" onclick="toggleListing(${x.id})">${x.active !== false ? 'Pause' : 'List'}</button>
+          <button class="btn btn-danger btn-sm" onclick="removeVehicle(${x.id})">Remove</button>
+        </div></td>
+      </tr>`).join('') :
+      '<tr><td colspan="7" class="muted" style="text-align:center;padding:30px">No vehicles yet. Click “Add vehicle” to list your first one.</td></tr>';
+  }
+
+  function renderBookings() {
+    const b = myBookings().slice().reverse();
+    $('bookBody').innerHTML = b.length ? b.map(x => `
+      <tr>
+        <td>#${x.id}</td>
+        <td>${esc(x.customerName)}<div class="muted" style="font-size:.8rem">${esc(x.customerEmail)}</div></td>
+        <td><div class="cell-v"><span class="em">${ICONS[x.type] || '🚗'}</span>${esc(x.vehicleName)}</div></td>
+        <td>${esc(x.start)} → ${esc(x.end)}<div class="muted" style="font-size:.8rem">${x.days} day${x.days > 1 ? 's' : ''}</div></td>
+        <td><b>${money(x.sub)}</b></td>
+        <td><span class="status s ${stCls(x.status)}">${esc(x.status)}</span></td>
+        <td><div class="actions">
+          ${x.status === 'Pending' ? `<button class="btn btn-ok btn-sm" onclick="setStatus(${x.id},'Confirmed')">Accept</button><button class="btn btn-danger btn-sm" onclick="setStatus(${x.id},'Rejected')">Reject</button>` : ''}
+          ${x.status === 'Confirmed' ? `<button class="btn btn-ok btn-sm" onclick="setStatus(${x.id},'Completed')">Mark returned</button>` : ''}
+        </div></td>
+      </tr>`).join('') :
+      '<tr><td colspan="7" class="muted" style="text-align:center;padding:30px">No requests yet. They appear here when customers book your vehicles.</td></tr>';
+  }
+
+  function setStatus(id, st) {
+    const all = QK.get('qk7_book', []), b = all.find(x => x.id === id && x.ownerId === user.id);
+    if (!b) return;
+    const ok = (b.status === 'Pending' && (st === 'Confirmed' || st === 'Rejected')) || (b.status === 'Confirmed' && st === 'Completed');
+    if (!ok) return;
+    b.status = st; QK.set('qk7_book', all);
+    refresh(); toast('Booking ' + st.toLowerCase());
+  }
+  function toggleListing(id) {
+    const all = QK.get('qk7_veh', []), v = all.find(x => x.id === id && x.ownerId === user.id); if (!v) return;
+    v.active = v.active === false; QK.set('qk7_veh', all); refresh();
+  }
+  function removeVehicle(id) {
+    if (myBookings().some(b => b.vehicleId === id && BLOCK.includes(b.status))) return toast('This vehicle has an open booking. Resolve it first.');
+    if (!confirm('Remove this vehicle from your fleet?')) return;
+    QK.set('qk7_veh', QK.get('qk7_veh', []).filter(x => !(x.id === id && x.ownerId === user.id)));
+    refresh(); toast('Vehicle removed');
+  }
+
+  /* ---- add / edit vehicle with photo upload ---- */
+  const opts = (list, val) => list.map(o => `<option ${o === val ? 'selected' : ''}>${o}</option>`).join('');
+  function openForm(id) {
+    editId = id || null;
+    const v = id ? QK.get('qk7_veh', []).find(x => x.id === id && x.ownerId === user.id) : null;
+    formPhoto = v ? (v.photo || '') : '';
+    $('modal').innerHTML = `<div class="modal-card">
+      <h3>${v ? 'Edit vehicle' : 'Add a vehicle'}</h3>
+      <p class="muted" style="margin-bottom:16px">Upload a real photo so customers see the exact vehicle.</p>
+      <div class="err" id="mErr"></div>
+      <label class="upload" id="upBox"></label>
+      <div class="field"><label for="vName">Vehicle name</label><input id="vName" type="text" maxlength="50" placeholder="e.g. Toyota Fortuner" value="${esc(v ? v.name : '')}"></div>
+      <div class="two">
+        <div class="field"><label for="vType">Type</label><select id="vType">${opts(['Car', 'SUV', 'Bike', 'Scooter', 'Van'], v && v.type)}</select></div>
+        <div class="field"><label for="vFuel">Fuel</label><select id="vFuel">${opts(['Petrol', 'Diesel', 'Electric', 'CNG'], v && v.fuel)}</select></div>
+      </div>
+      <div class="two">
+        <div class="field"><label for="vSeats">Seats</label><input id="vSeats" type="number" min="1" max="30" value="${v ? esc(v.seats) : 5}"></div>
+        <div class="field"><label for="vRate">Rate per day (₹)</label><input id="vRate" type="number" min="1" placeholder="2000" value="${v ? esc(v.rate) : ''}"></div>
+      </div>
+      <div class="field"><label for="vCity">City</label><input id="vCity" type="text" data-letters maxlength="40" placeholder="e.g. Bengaluru" value="${esc(v ? v.city : '')}"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveVehicle()">${v ? 'Save changes' : 'Add vehicle'}</button>
+      </div></div>`;
+    drawPhoto();
+    $('modal').classList.add('open');
+  }
+  function closeModal() { $('modal').classList.remove('open'); $('modal').innerHTML = ''; }
+  function drawPhoto() {
+    $('upBox').innerHTML = (formPhoto ? `<img src="${formPhoto}" alt="Vehicle photo">📷 Click to change photo`
+      : '📷 Click to upload a photo of the vehicle<br><small>JPG or PNG · resized automatically</small>')
+      + '<input type="file" accept="image/*" onchange="pickPhoto(this)">';
+  }
+  function pickPhoto(input) {
+    compressImage(input.files[0], (data, msg) => {
+      if (!data) return fieldErr(msg);
+      formPhoto = data; $('mErr').classList.remove('show'); drawPhoto();
+    });
+  }
+  function saveVehicle() {
+    const name = $('vName').value.trim().replace(/\s+/g, ' '), rate = Number($('vRate').value), seats = Number($('vSeats').value);
+    const city = $('vCity').value.trim().replace(/\s+/g, ' '), bad = m => fieldErr(m);
+    if (!name) return bad('Please enter a vehicle name.');
+    if (!(rate > 0)) return bad('Please enter a valid daily rate.');
+    if (!(seats > 0)) return bad('Please enter the number of seats.');
+    if (!city || !NAME_OK.test(city)) return bad('Please enter a valid city name (letters only).');
+    const all = QK.get('qk7_veh', []);
+    if (editId) {
+      const x = all.find(i => i.id === editId && i.ownerId === user.id); if (!x) return closeModal();
+      Object.assign(x, { name, type: $('vType').value, fuel: $('vFuel').value, seats, rate, city, photo: formPhoto });
+    } else {
+      all.push({ id: nextId(all), ownerId: user.id, name, type: $('vType').value, fuel: $('vFuel').value, seats, rate, city, photo: formPhoto, active: true });
+    }
+    if (!QK.set('qk7_veh', all)) return bad('Browser storage is full. Use a smaller photo or remove old vehicles.');
+    const w = !!editId; closeModal(); refresh();
+    toast(w ? '✅ ' + name + ' updated' : '✅ ' + name + ' added to your fleet');
+  }
+
+  if (user) ready.then(init);
+</script>
+</body>
+</html>

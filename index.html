@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quickkey – Vehicle Rental, Made Quick</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="container nav-in">
+    <a href="index.html" class="logo"><span class="logo-mark">🔑</span> Quickkey</a>
+    <nav class="nav-links">
+      <a href="#home" class="active">Home</a>
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#pricing">Pricing</a>
+    </nav>
+    <div class="nav-right" id="navRight">
+      <a href="login.html" class="btn btn-ghost btn-sm">Login</a>
+      <a href="login.html?mode=register" class="btn btn-primary btn-sm">Get started</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero" id="home">
+  <div class="container hero-grid">
+    <div>
+      <span class="badge">⚡ Live availability · Real vehicle photos</span>
+      <h1>Rent any vehicle in <span class="grad">minutes</span>, not hours.</h1>
+      <p class="lead">Quickkey connects customers with local rental owners. Pick your dates, send a booking request, and get confirmed by the owner — all online.</p>
+      <div class="cta-row">
+        <a href="login.html?role=customer" class="btn btn-primary">Rent a vehicle →</a>
+        <a href="login.html?role=owner&mode=register" class="btn btn-ghost">List your vehicles</a>
+      </div>
+      <div class="hero-stats">
+        <div><b>Many</b><span>Local owners</span></div>
+        <div><b>24/7</b><span>Online booking</span></div>
+        <div><b>₹0</b><span>Listing fee</span></div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="float-card fc-a"><span class="dot"></span> Available now</div>
+      <div class="float-card fc-main">
+        <div class="fc-row"><h4>Hyundai Creta</h4><span class="status ok s">SUV</span></div>
+        <div class="big">🚙</div>
+        <div class="fc-row"><span class="muted">5 seats · Diesel</span><span class="price">₹2,800 <small>/day</small></span></div>
+      </div>
+      <div class="float-card fc-b">✅ Confirmed by the owner</div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="container">
+    <div class="sec-head"><h2>Everything a rental needs, <span class="grad">nothing it doesn't</span></h2><p>Simple for customers. Powerful for owners.</p></div>
+    <div class="grid-3">
+      <div class="card"><div class="ico">📅</div><h3>Date-based availability</h3><p>See exactly which vehicles are free on your pickup and return dates.</p></div>
+      <div class="card"><div class="ico">📸</div><h3>Real vehicle photos</h3><p>Owners upload photos of the actual vehicle you will get.</p></div>
+      <div class="card"><div class="ico">✅</div><h3>Owner confirmation</h3><p>Every request is accepted by the owner, then pickup contact is shared.</p></div>
+      <div class="card"><div class="ico">🏢</div><h3>Many owners, one platform</h3><p>Compare fleets from different rental businesses in one place.</p></div>
+      <div class="card"><div class="ico">🔒</div><h3>Protected accounts</h3><p>Hashed passwords, expiring sessions and login attempt limits.</p></div>
+      <div class="card"><div class="ico">📱</div><h3>Works everywhere</h3><p>Smooth on phone, tablet and desktop.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="container">
+    <div class="sec-head"><h2>How it <span class="grad">works</span></h2><p>From search to keys in four steps.</p></div>
+    <div class="grid-4">
+      <div class="card"><div class="step-n grad">01</div><h3>Register</h3><p>Create a free account.</p></div>
+      <div class="card"><div class="step-n grad">02</div><h3>Pick dates</h3><p>See vehicles free on your dates.</p></div>
+      <div class="card"><div class="step-n grad">03</div><h3>Send request</h3><p>Review the total and book.</p></div>
+      <div class="card"><div class="step-n grad">04</div><h3>Get confirmed</h3><p>The owner accepts and shares contact.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="container">
+    <div class="sec-head"><h2>Simple, <span class="grad">fair pricing</span></h2><p>No monthly fees. We only earn when you do.</p></div>
+    <div class="role-split">
+      <div class="role-card c1 price-card">
+        <div class="em">🧑‍💼</div><h3>Customers</h3>
+        <div class="pr-big grad">8%</div><p class="muted">service fee added at checkout</p>
+        <ul><li>Free to sign up and browse</li><li>Price shown before you book</li><li>Cancel anytime before pickup</li></ul>
+        <a href="login.html?role=customer&mode=register" class="btn btn-primary">Create customer account</a>
+      </div>
+      <div class="role-card c2 price-card">
+        <div class="em">🏢</div><h3>Rental owners</h3>
+        <div class="pr-big grad">₹0</div><p class="muted">to list your vehicles</p>
+        <ul><li>Keep 100% of your rental price</li><li>Accept or reject every request</li><li>Reach customers beyond walk-ins</li></ul>
+        <a href="login.html?role=owner&mode=register" class="btn btn-primary">List your business</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <span>© 2026 Quickkey · Vehicle Rental Platform</span>
+    <span><a href="mailto:support@quickkey.in">support@quickkey.in</a> · <a href="#pricing">Pricing</a> · <a href="#how">How it works</a></span>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+<script>
+  ready.then(() => {
+    const u = me();
+    if (u) document.getElementById('navRight').innerHTML =
+      `<a href="${u.role === 'owner' ? 'owner.html' : 'customer.html'}" class="btn btn-primary btn-sm">Open dashboard</a>` +
+      `<button class="btn btn-ghost btn-sm" onclick="logout()">Logout</button>`;
+  });
+</script>
+</body>
+</html>

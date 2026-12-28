@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login – Quickkey</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="auth-wrap" id="wrap">
+
+  <aside class="auth-side">
+    <a href="index.html" class="logo"><span class="logo-mark" style="background:rgba(255,255,255,.2)">🔑</span> Quickkey</a>
+    <div>
+      <span class="side-badge" id="sideBadge" style="display:none">🏢 Owner portal</span>
+      <div class="auth-car" id="sideIcon">🚗</div>
+      <h2 id="sideTitle">Your next ride is<br>one login away.</h2>
+      <p id="sideText">Compare vehicles from many owners and book in minutes.</p>
+      <ul class="side-list" id="sideList" style="display:none">
+        <li>List vehicles with real photos</li>
+        <li>Accept or reject booking requests</li>
+        <li>Track your earnings</li>
+      </ul>
+    </div>
+    <span style="color:rgba(255,255,255,.6);font-size:.85rem">© 2026 Quickkey</span>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <h1 id="title">Welcome back</h1>
+      <p class="muted" id="sub">Sign in to continue to Quickkey.</p>
+
+      <div class="tabs">
+        <button class="tab active" id="tabCustomer" type="button" onclick="setRole('customer')">🧑‍💼 Customer</button>
+        <button class="tab" id="tabOwner" type="button" onclick="setRole('owner')">🏢 Business Owner</button>
+      </div>
+
+      <div class="err" id="err"></div>
+
+      <form id="form" novalidate autocomplete="on">
+        <div class="field" id="nameField" style="display:none">
+          <label for="name">Full name</label>
+          <input id="name" type="text" data-letters placeholder="Your name" autocomplete="name" maxlength="50">
+        </div>
+
+        <div class="row2" id="ownerFields" style="display:none">
+          <div class="field">
+            <label for="biz">Business name</label>
+            <input id="biz" type="text" placeholder="e.g. Sharma Rentals" maxlength="60">
+          </div>
+          <div class="field">
+            <label for="phone">Phone (10 digits)</label>
+            <input id="phone" type="tel" inputmode="numeric" placeholder="9876543210" maxlength="10">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="email">Gmail</label>
+          <input id="email" type="email" placeholder="Enter your gmail" autocomplete="email">
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="pw-wrap">
+            <input id="password" type="password" placeholder="Enter your password" autocomplete="current-password">
+            <button class="pw-toggle" type="button" onclick="togglePw('password',this)">Show</button>
+          </div>
+        </div>
+
+        <div class="field" id="confirmField" style="display:none">
+          <label for="confirm">Confirm password</label>
+          <div class="pw-wrap">
+            <input id="confirm" type="password" placeholder="Confirm your password" autocomplete="new-password">
+            <button class="pw-toggle" type="button" onclick="togglePw('confirm',this)">Show</button>
+          </div>
+          <div class="hint">At least 6 characters with a letter and a number.</div>
+        </div>
+
+        <button class="btn btn-primary" style="width:100%" id="submitBtn" type="submit">Sign in</button>
+      </form>
+
+      <div class="switch" id="switchBox"></div>
+    </div>
+  </main>
+</div>
+
+<script src="app.js"></script>
+<script>
+  let role = 'customer', mode = 'login', busy = false;
+  const $ = id => document.getElementById(id);
+  const showErr = m => { const e = $('err'); e.textContent = m; e.classList.add('show'); };
+  const clearErr = () => $('err').classList.remove('show');
+  const fieldErr = showErr;                       // used by the letters-only name filter in app.js
+
+  function togglePw(id, btn) {
+    const i = $(id), show = i.type === 'password';
+    i.type = show ? 'text' : 'password';
+    btn.textContent = show ? 'Hide' : 'Show';
+  }
+
+  function render() {
+    const o = role === 'owner', reg = mode === 'register';
+    $('wrap').classList.toggle('owner', o);
+    $('tabCustomer').classList.toggle('active', !o);
+    $('tabOwner').classList.toggle('active', o);
+    $('sideBadge').style.display = o ? 'inline-flex' : 'none';
+    $('sideList').style.display = o ? 'block' : 'none';
+    $('sideIcon').textContent = o ? '🏢' : '🚗';
+    $('sideTitle').innerHTML = o ? 'List your vehicles.<br>Reach more customers.' : 'Your next ride is<br>one login away.';
+    $('sideText').textContent = o ? 'Run your rental business from one dashboard.' : 'Compare vehicles from many owners and book in minutes.';
+    $('title').textContent = reg ? (o ? 'Create owner account' : 'Create your account') : (o ? 'Owner sign in' : 'Welcome back');
+    $('sub').textContent = reg ? (o ? 'Register your rental business on Quickkey.' : 'Join Quickkey and book your first ride.') : 'Sign in to continue to Quickkey.';
+    $('nameField').style.display = reg ? 'block' : 'none';
+    $('ownerFields').style.display = (reg && o) ? 'grid' : 'none';
+    $('confirmField').style.display = reg ? 'block' : 'none';
+    $('password').autocomplete = reg ? 'new-password' : 'current-password';
+    $('submitBtn').textContent = reg ? (o ? 'Create owner account' : 'Create account') : 'Sign in';
+    $('switchBox').innerHTML = reg
+      ? 'Already have an account? <a onclick="setMode(\'login\')">Sign in</a>'
+      : 'New here? <a onclick="setMode(\'register\')">Create ' + (o ? 'an owner' : 'a customer') + ' account</a>';
+    clearErr();
+  }
+  function setRole(r) { role = r; render(); }
+  function setMode(m) { mode = m; render(); }
+
+  $('phone').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 10); });
+
+  $('form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (busy) return;
+    clearErr();
+    const email = $('email').value.trim().toLowerCase(), pw = $('password').value;
+    if (!email || !pw) return showErr('Please enter your gmail and password.');
+    if (!validEmail(email)) return showErr('Enter a valid gmail address, for example rahul.sharma@gmail.com');
+    busy = true;
+    try {
+      await ready;
+      let res;
+      if (mode === 'login') {
+        res = await login(email, pw, role);
+      } else {
+        const name = $('name').value.trim().replace(/\s+/g, ' ');
+        if (!name) return showErr('Please enter your full name.');
+        if (HAS_DIGIT.test(name)) return showErr(NUM_MSG);
+        if (BAD.test(name) || !NAME_OK.test(name)) return showErr(SPEC_MSG);
+        if (name.length < 2) return showErr('Full name is too short.');
+        const d = { name, email, role };
+        if (role === 'owner') {
+          d.business = $('biz').value.trim().replace(/\s+/g, ' ');
+          d.phone = $('phone').value.trim();
+          if (d.business.length < 2) return showErr('Please enter your business name.');
+          if (!PHONE_OK.test(d.phone)) return showErr('Enter a valid 10-digit mobile number.');
+        }
+        if (!GMAIL_OK.test(email)) return showErr('Use a valid gmail address: 6–30 characters, starting with a letter (for example rahul.sharma@gmail.com).');
+        if (!strongPw(pw)) return showErr('Password needs at least 6 characters with a letter and a number.');
+        if (pw !== $('confirm').value) return showErr('Passwords do not match.');
+        res = await register(d, pw);
+      }
+      if (res.error) return showErr(res.error);
+      location.href = res.user.role === 'owner' ? 'owner.html' : 'customer.html';
+    } finally { busy = false; }
+  });
+
+  const p = new URLSearchParams(location.search);
+  if (p.get('role') === 'owner') role = 'owner';
+  if (p.get('mode') === 'register') mode = 'register';
+  render();
+</script>
+</body>
+</html>

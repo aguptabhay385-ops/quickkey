@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Home – Quickkey</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="container nav-in">
+    <a href="index.html" class="logo"><span class="logo-mark">🔑</span> Quickkey</a>
+    <nav class="nav-links">
+      <a href="#browse" class="active">Browse vehicles</a>
+      <a href="#bookings">My bookings</a>
+    </nav>
+    <div class="nav-right" id="userPill"></div>
+  </div>
+</header>
+
+<main class="container">
+  <div class="page-head">
+    <div>
+      <p class="muted">Customer portal</p>
+      <h1>Hi <span class="grad" id="hello">there</span>, where to next?</h1>
+      <p class="sub-note" id="marketNote"></p>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="ico">🚘</div><div><b id="sAvail">0</b><span>Free on your dates</span></div></div>
+    <div class="stat"><div class="ico">📅</div><div><b id="sActive">0</b><span>My active bookings</span></div></div>
+    <div class="stat"><div class="ico">🧾</div><div><b id="sTotal">0</b><span>Total bookings</span></div></div>
+    <div class="stat"><div class="ico">💸</div><div><b id="sSpent">₹0</b><span>Total spent</span></div></div>
+  </div>
+
+  <section id="browse" style="padding:0 0 10px">
+    <div class="panel" style="padding:16px 20px;margin-bottom:18px">
+      <div class="two">
+        <div class="field" style="margin:0"><label for="ds">Pickup date</label><input type="date" id="ds"></div>
+        <div class="field" style="margin:0"><label for="de">Return date</label><input type="date" id="de"></div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="search"><input id="q" type="text" placeholder="Search car, city or owner…"></div>
+      <select id="ownerSel" style="width:auto;min-width:190px"></select>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="vgrid" id="grid"></div>
+  </section>
+
+  <section id="bookings" style="padding:50px 0 60px">
+    <div class="panel">
+      <div class="panel-head"><h2>My bookings</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Vehicle</th><th>Owner</th><th>Dates</th><th>Total</th><th>Status</th><th></th></tr></thead>
+          <tbody id="myBookings"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal"></div>
+
+<script src="app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const TYPES = ['All', 'Car', 'SUV', 'Bike', 'Scooter', 'Van'];
+  let filter = 'All', query = '', ownerF = 'all', sel = null, ds = TODAY, de = addDays(TODAY, 1);
+  const user = requireRole('customer');
+  const myBookings = () => QK.get('qk7_book', []).filter(b => b.userId === user.id);
+  const fieldErr = m => { const e = $('mErr'); if (e) { e.textContent = m; e.classList.add('show'); } };
+
+  function init() {
+    $('hello').textContent = user.name.split(' ')[0];
+    renderUserPill('userPill');
+    $('ds').min = $('de').min = TODAY; $('ds').value = ds; $('de').value = de;
+    $('ds').addEventListener('change', setDates);
+    $('de').addEventListener('change', setDates);
+    $('chips').innerHTML = TYPES.map(t => `<button class="chip ${t === 'All' ? 'active' : ''}" data-t="${t}">${t === 'All' ? 'All' : ICONS[t] + ' ' + t}</button>`).join('');
+    $('chips').addEventListener('click', e => {
+      const b = e.target.closest('.chip'); if (!b) return;
+      filter = b.dataset.t;
+      document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === b));
+      renderVehicles(); renderStats();
+    });
+    $('q').addEventListener('input', e => { query = e.target.value.toLowerCase().trim(); renderVehicles(); renderStats(); });
+    $('ownerSel').addEventListener('change', e => { ownerF = e.target.value; renderVehicles(); renderStats(); });
+    $('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+    fillOwners(); refresh();
+  }
+
+  function setDates() {
+    ds = $('ds').value; de = $('de').value;
+    if (!ds || ds < TODAY) ds = TODAY;
+    if (!de || de <= ds) de = addDays(ds, 1);
+    $('ds').value = ds; $('de').value = de;
+    renderVehicles(); renderStats();
+  }
+  function refresh() { renderVehicles(); renderBookings(); renderStats(); }
+
+  function fillOwners() {
+    const ids = [...new Set(QK.get('qk7_veh', []).filter(v => v.active !== false).map(v => v.ownerId))];
+    $('ownerSel').innerHTML = '<option value="all">All owners</option>' + ids.map(id => `<option value="${id}">${esc(ownerInfo(id).business)}</option>`).join('');
+    $('marketNote').textContent = ids.length + ' rental owner' + (ids.length === 1 ? '' : 's') + ' on Quickkey';
+  }
+
+  function visible() {
+    return QK.get('qk7_veh', []).filter(v => v.active !== false && (filter === 'All' || v.type === filter) &&
+      (ownerF === 'all' || String(v.ownerId) === ownerF) &&
+      (v.name + ' ' + v.city + ' ' + ownerInfo(v.ownerId).business).toLowerCase().includes(query));
+  }
+
+  function renderVehicles() {
+    const list = visible();
+    $('grid').innerHTML = list.length ? list.map(v => {
+      const free = isFree(v.id, ds, de);
+      return `
+      <div class="vcard">
+        <div class="vimg t-${esc(v.type)}">${vehPhoto(v)}<span class="status ${free ? 'ok' : 'no'}">${free ? '● Free' : '● Booked'}</span></div>
+        <div class="vbody">
+          <h3>${esc(v.name)}</h3>
+          <div class="owner-line">🏢 ${esc(ownerInfo(v.ownerId).business)} · 📍 ${esc(v.city)}</div>
+          <div class="specs"><span>👥 ${esc(v.seats)} seats</span><span>⛽ ${esc(v.fuel)}</span><span>🏷️ ${esc(v.type)}</span></div>
+          <div class="vfoot">
+            <div class="price">${money(v.rate)} <small>/day</small></div>
+            <button class="btn btn-primary btn-sm" ${free ? '' : 'disabled'} onclick="openBook(${v.id})">${free ? 'Book now' : 'Not free'}</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('') : '<div class="empty">No vehicles match your search.</div>';
+  }
+
+  function renderBookings() {
+    const l = myBookings().slice().reverse();
+    $('myBookings').innerHTML = l.length ? l.map(b => `
+      <tr>
+        <td><div class="cell-v"><span class="em">${ICONS[b.type] || '🚗'}</span>${esc(b.vehicleName)}</div></td>
+        <td>${esc(ownerInfo(b.ownerId).business)}</td>
+        <td>${esc(b.start)} → ${esc(b.end)}<div class="muted" style="font-size:.8rem">${b.days} day${b.days > 1 ? 's' : ''}</div></td>
+        <td>${money(b.total)}</td>
+        <td><span class="status s ${stCls(b.status)}">${esc(b.status)}</span></td>
+        <td><div class="actions">
+          ${(b.status === 'Confirmed' || b.status === 'Completed') ? `<button class="btn btn-ok btn-sm" onclick="openContact(${b.id})">📞 Owner contact</button>` : ''}
+          ${BLOCK.includes(b.status) ? `<button class="btn btn-danger btn-sm" onclick="cancelBooking(${b.id})">Cancel</button>` : ''}
+        </div>${b.status === 'Pending' ? '<div class="muted" style="font-size:.76rem;margin-top:4px">Contact unlocks once the owner confirms</div>' : ''}</td>
+      </tr>`).join('') :
+      '<tr><td colspan="6" class="muted" style="text-align:center;padding:30px">No bookings yet — pick a free vehicle above.</td></tr>';
+  }
+
+  function renderStats() {
+    const mine = myBookings();
+    $('sAvail').textContent = visible().filter(v => isFree(v.id, ds, de)).length;
+    $('sActive').textContent = mine.filter(b => BLOCK.includes(b.status)).length;
+    $('sTotal').textContent = mine.length;
+    $('sSpent').textContent = money(mine.filter(b => b.status === 'Confirmed' || b.status === 'Completed').reduce((a, b) => a + b.total, 0));
+  }
+
+  /* owner contact is revealed only for the customer's own confirmed booking */
+  function openContact(id) {
+    const b = QK.get('qk7_book', []).find(x => x.id === id && x.userId === user.id);
+    if (!b || !(b.status === 'Confirmed' || b.status === 'Completed')) return toast('Contact unlocks after the owner confirms.');
+    const o = ownerInfo(b.ownerId);
+    $('modal').innerHTML = `<div class="modal-card"><h3>${esc(o.business)}</h3>
+      <p class="muted" style="margin-bottom:14px">Contact the owner to arrange pickup of ${esc(b.vehicleName)}.</p>
+      <div class="crow"><span>Owner</span><span>${esc(o.name)}</span></div>
+      <div class="crow"><span>Phone</span><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></div>
+      <div class="crow"><span>Gmail</span><a href="mailto:${esc(o.email)}">${esc(o.email)}</a></div>
+      <div class="modal-actions" style="margin-top:18px"><button class="btn btn-ghost" onclick="closeModal()">Close</button></div></div>`;
+    $('modal').classList.add('open');
+  }
+
+  /* ---- booking ---- */
+  function openBook(id) {
+    sel = QK.get('qk7_veh', []).find(v => v.id === id);
+    if (!sel) return;
+    $('modal').innerHTML = `<div class="modal-card">
+      <h3>Book ${esc(sel.name)}</h3>
+      <p class="muted" style="margin-bottom:16px">${esc(ownerInfo(sel.ownerId).business)} · ${esc(sel.city)}</p>
+      <div class="err" id="mErr"></div>
+      <div class="two">
+        <div class="field"><label for="start">Pickup date</label><input type="date" id="start" min="${TODAY}" value="${ds}" onchange="calc()"></div>
+        <div class="field"><label for="end">Return date</label><input type="date" id="end" min="${TODAY}" value="${de}" onchange="calc()"></div>
+      </div>
+      <div class="field"><label for="pay">Payment method</label>
+        <select id="pay"><option>UPI</option><option>Credit / Debit card</option><option>Net banking</option><option>Pay at pickup</option></select></div>
+      <div class="summary">
+        <div class="row"><span>Rental (<span id="mDays">—</span>)</span><span id="mSub">—</span></div>
+        <div class="row"><span>Service fee (${Math.round(FEE * 100)}%)</span><span id="mFee">—</span></div>
+        <div class="row total"><span>Total</span><span id="mTotal">—</span></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmBooking()">Send request</button>
+      </div></div>`;
+    calc();
+    $('modal').classList.add('open');
+  }
+  function closeModal() { $('modal').classList.remove('open'); $('modal').innerHTML = ''; sel = null; }
+
+  function price(s, e) {
+    const d = (s && e && e > s) ? dayDiff(s, e) : 0, sub = d * sel.rate, fee = Math.round(sub * FEE);
+    return { d, sub, fee, total: sub + fee };
+  }
+  function calc() {
+    if (!sel) return;
+    const p = price($('start').value, $('end').value);
+    $('mDays').textContent = p.d ? p.d + (p.d === 1 ? ' day' : ' days') : '—';
+    $('mSub').textContent = p.d ? money(p.sub) : '—';
+    $('mFee').textContent = p.d ? money(p.fee) : '—';
+    $('mTotal').textContent = p.d ? money(p.total) : '—';
+  }
+
+  function confirmBooking() {
+    if (!sel) return;
+    const s = $('start').value, e = $('end').value, bad = m => fieldErr(m);
+    if (!s || !e) return bad('Please choose both dates.');
+    if (s < TODAY) return bad('Pickup date cannot be in the past.');
+    if (e <= s) return bad('Return date must be after the pickup date.');
+    const v = QK.get('qk7_veh', []).find(x => x.id === sel.id);
+    if (!v || v.active === false) return bad('This vehicle is no longer listed.');
+    if (!isFree(v.id, s, e)) return bad('This vehicle is already booked for these dates. Try other dates.');
+    const all = QK.get('qk7_book', []);
+    if (all.some(b => b.userId === user.id && BLOCK.includes(b.status) && s < b.end && b.start < e))
+      return bad('You already have another booking on these dates.');
+    const p = price(s, e);
+    all.push({ id: nextId(all), userId: user.id, customerName: user.name, customerEmail: user.email,
+      vehicleId: v.id, vehicleName: v.name, type: v.type, ownerId: v.ownerId,
+      start: s, end: e, days: p.d, sub: p.sub, fee: p.fee, total: p.total, payment: $('pay').value, status: 'Pending' });
+    QK.set('qk7_book', all);
+    const name = v.name;
+    closeModal(); refresh();
+    toast('Request sent for ' + name + '. The owner will confirm soon.');
+  }
+
+  function cancelBooking(id) {
+    if (!confirm('Cancel this booking?')) return;
+    const all = QK.get('qk7_book', []), b = all.find(x => x.id === id && x.userId === user.id);
+    if (!b || !BLOCK.includes(b.status)) return;
+    b.status = 'Cancelled';
+    QK.set('qk7_book', all);
+    refresh(); toast('Booking cancelled');
+  }
+
+  if (user) ready.then(init);
+</script>
+</body>
+</html>
